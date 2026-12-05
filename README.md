@@ -28,73 +28,155 @@ when a direct connection would put you at risk.
 The first build downloads and builds a large set of dependencies and can take
 some time.
 
-## Run without installing
+If flakes are not enabled in your Nix configuration, you can enable them on
+individual Nix commands by adding:
 
-```sh
-nix run github:BlockedSte899/larpcode-nix
+```text
+--extra-experimental-features 'nix-command flakes'
 ```
 
-Or run the routed variant:
+## Option 1: minimal LarpCode
+
+This variant is the original package. It does not bundle or configure Tor,
+curl-impersonate, or WARP. It is suitable if you only want the CLI or prefer
+to manage optional network tools yourself.
+
+### Try it without installing
+
+```sh
+nix run github:BlockedSte899/larpcode-nix#larpcode
+```
+
+### Install it in your user profile
+
+```sh
+nix profile install github:BlockedSte899/larpcode-nix#larpcode
+larpcode
+```
+
+`github:BlockedSte899/larpcode-nix` without an attribute also selects the
+minimal package.
+
+## Option 2: LarpCode with Tor configured
+
+This variant supplies Tor and curl-impersonate and selects Tor as LarpCode's
+default egress. It can also use WARP, but WARP needs separate system setup
+described below.
+
+### Try it without installing
 
 ```sh
 nix run github:BlockedSte899/larpcode-nix#larpcode-routed
 ```
 
-To see the available commands:
-
-```sh
-nix run github:BlockedSte899/larpcode-nix -- --help
-```
-
-## Install in your user profile
-
-```sh
-nix profile install github:BlockedSte899/larpcode-nix
-larpcode
-```
-
-For the routed variant instead:
+### Install it in your user profile
 
 ```sh
 nix profile install github:BlockedSte899/larpcode-nix#larpcode-routed
 larpcode
 ```
 
-Choose one variant: both provide a `larpcode` executable.
+### Check the selected mode
 
-Update the package through Nix rather than using LarpCode's built-in updater.
+```sh
+larpcode settings
+```
+
+Look for `egress tor (env)` and `Tor installed`. This checks configuration
+and binary detection, **not** whether Tor connected or whether traffic went
+through it. `curl-impersonate` may still be reported missing; see below.
+
+Tor does not require a separate NixOS service in this variant: LarpCode
+manages its own process. It needs network access and free local ports 9150
+and 9151. A live Tor connection has not been tested with this flake.
+
+## First launch and everyday use
+
+Both variants expose the same `larpcode` command. After profile or NixOS
+installation:
+
+1. Open a terminal in the project directory.
+2. Run `larpcode auth login` and follow the prompts to connect a provider if
+   one is needed.
+3. Run `larpcode` to open the terminal interface.
+4. Run `larpcode --help` to see commands and flags.
+
+With `nix run`, pass CLI arguments after `--`, for example:
+
+```sh
+nix run github:BlockedSte899/larpcode-nix#larpcode-routed -- settings
+```
+
+The two packages provide the same executable name, so install only one at a
+time in a given profile or system package set. To switch profile installations,
+first use `nix profile list`, then remove the LarpCode entry by the name shown
+with `nix profile remove <name>`, and install the other variant. Reopen your
+terminal if the command is not found.
 
 ## Install declaratively on NixOS
 
-Add this repository to your NixOS flake's inputs:
+If you manage NixOS with a flake, you can install **either** variant system-wide.
+This example shows the relevant parts of an existing system flake. Replace
+`your-hostname` and `./configuration.nix` with your own values; merge the
+entries into your existing flake rather than replacing your configuration:
 
 ```nix
-inputs.larpcode.url = "github:BlockedSte899/larpcode-nix";
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    larpcode.url = "github:BlockedSte899/larpcode-nix";
+  };
+
+  outputs = inputs@{ nixpkgs, ... }: {
+    nixosConfigurations.your-hostname = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux"; # Use aarch64-linux on ARM64.
+      specialArgs = { inherit inputs; };
+      modules = [ ./configuration.nix ];
+    };
+  };
+}
 ```
 
-Pass the input to your NixOS modules. For example, in your existing
-`nixpkgs.lib.nixosSystem` configuration:
-
-```nix
-specialArgs = { inherit inputs; };
-```
-
-Then add the package in a NixOS module:
+In `configuration.nix`, choose **one** package:
 
 ```nix
 { inputs, pkgs, ... }:
 {
   environment.systemPackages = [
-    inputs.larpcode.packages.${pkgs.stdenv.hostPlatform.system}.default
-    # Or, instead of default:
+    # Minimal variant:
+    inputs.larpcode.packages.${pkgs.stdenv.hostPlatform.system}.larpcode
+    # For the routed variant, replace the line above with:
     # inputs.larpcode.packages.${pkgs.stdenv.hostPlatform.system}.larpcode-routed
   ];
 }
 ```
 
-Rebuild your system using your usual `nixos-rebuild switch --flake ...`
-command. The flake also exposes the package as
-`packages.<system>.larpcode`.
+From the directory containing your system flake, rebuild with your actual
+hostname:
+
+```sh
+sudo nixos-rebuild switch --flake .#your-hostname
+larpcode --help
+```
+
+## Updating
+
+For a user-profile installation, run `nix profile list` and use the displayed
+entry name:
+
+```sh
+nix profile upgrade <name>
+```
+
+For a NixOS flake installation, update the `larpcode` input in your system
+flake and rebuild:
+
+```sh
+nix flake update larpcode
+sudo nixos-rebuild switch --flake .#your-hostname
+```
+
+Use Nix to update; do not use LarpCode's built-in updater.
 
 ## Optional dependency warnings
 
@@ -151,7 +233,7 @@ not been verified. Without it, upstream falls back to native TLS.
 
 On NixOS, WARP requires the `services.cloudflare-warp` system service and the
 unfree `cloudflare-warp` package. Enable unfree packages according to your
-system's policy, then add:
+system's policy, then add the following to your NixOS configuration:
 
 ```nix
 {
@@ -162,7 +244,21 @@ system's policy, then add:
 Alternatively, import `inputs.larpcode.nixosModules.warp` into your NixOS
 configuration; it enables the same service and does not change your unfree
 package policy. WARP is not installed by `nix run` or by the routed package
-alone.
+alone. For example, you can add the module to the `modules` list in the system
+flake example above:
+
+```nix
+modules = [
+  ./configuration.nix
+  inputs.larpcode.nixosModules.warp
+];
+```
+
+If your system rejects the package because it is unfree, configure your
+existing unfree-package policy accordingly. `nixpkgs.config.allowUnfree = true;`
+in a NixOS module allows **all** unfree packages; use a narrower policy if
+that is not what you want. Rebuild your system before running the following
+commands.
 
 After rebuilding, a personal WARP installation can be registered and connected
 as described in [Cloudflare's Linux guide](https://developers.cloudflare.com/warp-client/get-started/linux/):
@@ -182,12 +278,33 @@ LarpCode process with:
 LARPCODE_EGRESS=warp larpcode
 ```
 
+Or, without a profile installation:
+
+```sh
+LARPCODE_EGRESS=warp nix run github:BlockedSte899/larpcode-nix#larpcode-routed
+```
+
+To switch back to Tor:
+
+```sh
+LARPCODE_EGRESS=tor larpcode
+```
+
 The launcher's `LARPCODE_EGRESS` default takes precedence over saved UI
 settings; set it explicitly to `warp` or `tor` when switching. Stop any
-already-running LarpCode background service and restart it with the intended
-environment; otherwise it may keep the previous mode. Detection of `warp-cli`
-only indicates that the command is present, not that WARP is connected. This
-integration has not been tested with this flake.
+already-running LarpCode background service first with `larpcode service stop`,
+then start LarpCode with the intended environment; otherwise the service may
+keep the previous mode. If you only use `nix run`, the equivalent stop command
+is:
+
+```sh
+nix run github:BlockedSte899/larpcode-nix#larpcode-routed -- service stop
+```
+
+Use `LARPCODE_EGRESS=warp larpcode settings` (or `tor`) to check the selected
+mode and `warp-cli status` to check WARP. Detection of `warp-cli` only indicates
+that the command is present, not that WARP is connected. This integration has
+not been tested with this flake.
 
 The `no proxy` status means no supported proxy environment variable is set;
 it is not an installation failure.
