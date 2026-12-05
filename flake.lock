@@ -1,0 +1,45 @@
+{
+  "nodes": {
+    "larpcode": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795199000,
+        "narHash": "sha256-ESb0IjOqFExJYXThtgnHX07Hb2OpsXawx0M4YylZhXw=",
+        "owner": "Tazmyan",
+        "repo": "LarpCode",
+        "rev": "816bd24a287ebd7dc55fd7fceaaac622822a4705",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Tazmyan",
+        "repo": "LarpCode",
+        "rev": "816bd24a287ebd7dc55fd7fceaaac622822a4705",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "larpcode": "larpcode",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
