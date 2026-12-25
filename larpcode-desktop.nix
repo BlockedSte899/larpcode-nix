@@ -63,7 +63,7 @@ else
       sed -i -E 's|^Exec=.*|Exec=larpcode-desktop %U|; /^TryExec=/d' $out/share/applications/ai.larpcode.desktop.desktop
 
       if [ -d ${appimageContents}/usr/share/icons ]; then
-        cp -r ${appimageContents}/usr/share/icons $out/share/
+        cp -r --no-preserve=mode ${appimageContents}/usr/share/icons $out/share/
       fi
       for icon in ${appimageContents}/*.png; do
         if [ -f "$icon" ]; then
