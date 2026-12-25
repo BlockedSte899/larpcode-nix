@@ -140,10 +140,23 @@ jobs:
         shell: bash
         run: |
           appimage="dist/larpcode-desktop-linux-x64.AppImage"
-          test -f "$appimage"
+          if [ ! -f "$appimage" ]; then
+            echo "::error title=missing AppImage::$(ls -la dist 2>&1 | tr '\n' ' ')"
+            exit 1
+          fi
           chmod +x "$appimage"
-          "./$appimage" --appimage-extract > /dev/null
-          test -x squashfs-root/AppRun
+          if ! "./$appimage" --appimage-extract > /tmp/appimage-extract.log 2>&1; then
+            echo "::error title=extract failed::$(tail -c 400 /tmp/appimage-extract.log | tr '\n' ' ')"
+            exit 1
+          fi
+          if [ ! -x squashfs-root/AppRun ]; then
+            echo "::error title=missing AppRun::$(ls -la squashfs-root 2>&1 | tr '\n' ' ')"
+            exit 1
+          fi
+          if ! ls squashfs-root/*.desktop > /dev/null 2>&1; then
+            echo "::error title=missing desktop entry::$(ls squashfs-root | tr '\n' ' ')"
+            exit 1
+          fi
           ls squashfs-root/*.desktop
 
       - name: Upload AppImage to the desktop release
