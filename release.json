@@ -13,7 +13,7 @@
     },
     "desktop": {
       "x86_64-linux": {
-        "url": "https://github.com/BlockedSte899/larpcode-nix/releases/download/desktop-v1.1.1/larpcode-desktop-linux-x64.AppImage",
+        "url": "https://github.com/BlockedSte899/larpcode-nix/releases/download/desktop-v1.1.1/larpcode-desktop-linux-x86_64.AppImage",
         "hash": null
       }
     }
