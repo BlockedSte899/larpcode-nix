@@ -139,7 +139,7 @@ jobs:
         working-directory: packages/desktop
         shell: bash
         run: |
-          appimage="dist/larpcode-desktop-linux-x64.AppImage"
+          appimage="dist/larpcode-desktop-linux-x86_64.AppImage"
           if [ ! -f "$appimage" ]; then
             echo "::error title=missing AppImage::$(ls -la dist 2>&1 | tr '\n' ' ')"
             exit 1
@@ -164,7 +164,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           desktop_tag="desktop-${LARPCODE_TAG}"
-          appimage="packages/desktop/dist/larpcode-desktop-linux-x64.AppImage"
+          appimage="packages/desktop/dist/larpcode-desktop-linux-x86_64.AppImage"
           if ! gh release view "$desktop_tag" > /dev/null 2>&1; then
             gh release create "$desktop_tag" --title "LarpCode desktop ${LARPCODE_TAG}" \
               --notes "Linux x64 desktop AppImage built from Tazmyan/LarpCode ${LARPCODE_TAG} for the Nix flake."
