@@ -1,310 +1,212 @@
-# LarpCode CLI for NixOS
+# LarpCode for NixOS
 
-An unofficial Nix flake that builds the [LarpCode](https://github.com/Tazmyan/LarpCode)
-CLI from source. Upstream officially targets Windows, so Linux support is
-experimental. This package does not include the desktop app or web UI.
+An unofficial Nix flake that installs the [LarpCode](https://github.com/Tazmyan/LarpCode)
+terminal UI (TUI) and desktop app (GUI, Electron) on NixOS and with Home
+Manager.
 
-The build and `--help` have been tested on `x86_64-linux`; `aarch64-linux`
-and a complete session with a model provider have not yet been tested.
+The flake provides:
 
-## Package variants
-
-- `larpcode` (also `default`): the original minimal CLI.
-- `larpcode-routed`: includes Tor and curl-impersonate and selects Tor as
-  LarpCode's default egress. Cloudflare WARP can be used when installed,
-  configured and selected separately.
-
-**Privacy limitations:** upstream routes only supported `opencode.ai` requests
-through Tor; other providers and applications can connect directly. Its early
-network wrapper can also fall back to a direct connection after an error. This
-package is **not a fail-closed VPN or an anonymity guarantee**. Do not use it
-when a direct connection would put you at risk.
+- `larpcode-cli` — the TUI (`larpcode` on `PATH`). It wraps the Linux release
+  binary and bundles the same Tor and curl-impersonate helpers as the Arch
+  package. WARP helpers (`wireproxy`, `wgcf`) still install into the user data
+  directory on first use.
+- `larpcode-desktop` — the Electron GUI (`larpcode-desktop` on `PATH`). It
+  wraps the `larpcode-desktop-linux-x64.AppImage` release asset and installs
+  the desktop entry and icons.
+- `homeManagerModules.default` — installs either or both with Home Manager.
 
 ## Requirements
 
-- Nix with the `nix-command` and `flakes` experimental features enabled.
-- A configured AI provider; some providers require an API key.
+- Nix with the `nix-command` and `flakes` experimental features.
+- `x86_64-linux` or `aarch64-linux`. The desktop AppImage is built for
+  `x86_64-linux` only.
 
-The first build downloads and builds a large set of dependencies and can take
-some time.
-
-If flakes are not enabled in your Nix configuration, you can enable them on
-individual Nix commands by adding:
+If flakes are not enabled in your Nix configuration, add this to each command:
 
 ```text
 --extra-experimental-features 'nix-command flakes'
 ```
 
-## Option 1: minimal LarpCode
+## Quick start
 
-This variant is the original package. It does not bundle or configure Tor,
-curl-impersonate, or WARP. It is suitable if you only want the CLI or prefer
-to manage optional network tools yourself.
-
-### Try it without installing
+Run without installing:
 
 ```sh
-nix run github:BlockedSte899/larpcode-nix#larpcode
+nix run github:BlockedSte899/larpcode-nix#larpcode-cli
+nix run github:BlockedSte899/larpcode-nix#larpcode-desktop
 ```
 
-### Install it in your user profile
+Arguments for the TUI go after `--`:
 
 ```sh
-nix profile install github:BlockedSte899/larpcode-nix#larpcode
-larpcode
+nix run github:BlockedSte899/larpcode-nix#larpcode-cli -- --help
 ```
 
-`github:BlockedSte899/larpcode-nix` without an attribute also selects the
-minimal package.
-
-## Option 2: LarpCode with Tor configured
-
-This variant supplies Tor and curl-impersonate and selects Tor as LarpCode's
-default egress. It can also use WARP, but WARP needs separate system setup
-described below.
-
-### Try it without installing
+Build or install into your profile:
 
 ```sh
-nix run github:BlockedSte899/larpcode-nix#larpcode-routed
+nix build github:BlockedSte899/larpcode-nix#larpcode-cli
+nix profile install github:BlockedSte899/larpcode-nix#larpcode-cli
+nix profile install github:BlockedSte899/larpcode-nix#larpcode-desktop
 ```
 
-### Install it in your user profile
+The default package is `larpcode-cli`.
 
-```sh
-nix profile install github:BlockedSte899/larpcode-nix#larpcode-routed
-larpcode
-```
+## Home Manager
 
-### Check the selected mode
+Add the flake as an input and import the module. Both options are independent.
 
-```sh
-larpcode settings
-```
-
-Look for `egress tor (env)` and `Tor installed`. This checks configuration
-and binary detection, **not** whether Tor connected or whether traffic went
-through it. `curl-impersonate` may still be reported missing; see below.
-
-Tor does not require a separate NixOS service in this variant: LarpCode
-manages its own process. It needs network access and free local ports 9150
-and 9151. A live Tor connection has not been tested with this flake.
-
-## First launch and everyday use
-
-Both variants expose the same `larpcode` command. After profile or NixOS
-installation:
-
-1. Open a terminal in the project directory.
-2. Run `larpcode auth login` and follow the prompts to connect a provider if
-   one is needed.
-3. Run `larpcode` to open the terminal interface.
-4. Run `larpcode --help` to see commands and flags.
-
-With `nix run`, pass CLI arguments after `--`, for example:
-
-```sh
-nix run github:BlockedSte899/larpcode-nix#larpcode-routed -- settings
-```
-
-The two packages provide the same executable name, so install only one at a
-time in a given profile or system package set. To switch profile installations,
-first use `nix profile list`, then remove the LarpCode entry by the name shown
-with `nix profile remove <name>`, and install the other variant. Reopen your
-terminal if the command is not found.
-
-## Install declaratively on NixOS
-
-If you manage NixOS with a flake, you can install **either** variant system-wide.
-This example shows the relevant parts of an existing system flake. Replace
-`your-hostname` and `./configuration.nix` with your own values; merge the
-entries into your existing flake rather than replacing your configuration:
+### Standalone Home Manager
 
 ```nix
 {
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    larpcode.url = "github:BlockedSte899/larpcode-nix";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    larpcode = {
+      url = "github:BlockedSte899/larpcode-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = inputs@{ nixpkgs, ... }: {
-    nixosConfigurations.your-hostname = nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux"; # Use aarch64-linux on ARM64.
-      specialArgs = { inherit inputs; };
-      modules = [ ./configuration.nix ];
+  outputs = inputs@{ nixpkgs, home-manager, larpcode, ... }: {
+    homeConfigurations.me = home-manager.lib.homeManagerConfiguration {
+      pkgs = import nixpkgs { system = "x86_64-linux"; };
+      modules = [
+        larpcode.homeManagerModules.default
+        {
+          home.username = "me";
+          home.homeDirectory = "/home/me";
+          home.stateVersion = "26.11";
+
+          programs.larpcode.enable = true;          # TUI: larpcode
+          programs.larpcode.desktop.enable = true;  # GUI: larpcode-desktop
+        }
+      ];
     };
   };
 }
 ```
 
-In `configuration.nix`, choose **one** package:
+### NixOS with the Home Manager module
+
+In your system flake, add the input and pass it to Home Manager:
 
 ```nix
-{ inputs, pkgs, ... }:
 {
-  environment.systemPackages = [
-    # Minimal variant:
-    inputs.larpcode.packages.${pkgs.stdenv.hostPlatform.system}.larpcode
-    # For the routed variant, replace the line above with:
-    # inputs.larpcode.packages.${pkgs.stdenv.hostPlatform.system}.larpcode-routed
-  ];
+  inputs = {
+    # ...
+    larpcode.url = "github:BlockedSte899/larpcode-nix";
+  };
+
+  outputs = inputs@{ nixpkgs, home-manager, ... }: {
+    nixosConfigurations.my-host = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs; };
+      modules = [
+        home-manager.nixosModules.home-manager
+        {
+          home-manager.users.me = {
+            imports = [ inputs.larpcode.homeManagerModules.default ];
+            programs.larpcode = {
+              enable = true;
+              desktop.enable = true;
+            };
+          };
+        }
+        ./configuration.nix
+      ];
+    };
+  };
 }
 ```
 
-From the directory containing your system flake, rebuild with your actual
-hostname:
+Rebuild with `sudo nixos-rebuild switch --flake .#my-host` (or
+`home-manager switch --flake .#me` for standalone Home Manager).
 
-```sh
-sudo nixos-rebuild switch --flake .#your-hostname
-larpcode --help
-```
+### Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `programs.larpcode.enable` | bool | `false` | Install the TUI (`larpcode`) |
+| `programs.larpcode.package` | package | `packages.<system>.larpcode-cli` | Package to use for the TUI |
+| `programs.larpcode.desktop.enable` | bool | `false` | Install the desktop GUI (`larpcode-desktop`) |
+| `programs.larpcode.desktop.package` | package | `packages.<system>.larpcode-desktop` | Package to use for the GUI |
 
 ## Updating
 
-For a user-profile installation, run `nix profile list` and use the displayed
-entry name:
-
-```sh
-nix profile upgrade <name>
-```
-
-For a NixOS flake installation, update the `larpcode` input in your system
-flake and rebuild:
+Nix installs are read-only, so the CLI wrapper sets
+`OPENCODE_DISABLE_AUTOUPDATE=1`. Update through Nix instead:
 
 ```sh
 nix flake update larpcode
-sudo nixos-rebuild switch --flake .#your-hostname
 ```
 
-Use Nix to update; do not use LarpCode's built-in updater.
+Then rebuild your Home Manager or NixOS configuration. To move to a new
+LarpCode version, update `release.json` (see below).
 
-## Optional dependency warnings
+## Version and CI
 
-LarpCode may report that Cloudflare WARP, Tor, and curl-impersonate are
-missing. **All three are optional**; the CLI can run without them. Installing
-them does not automatically make all traffic private or enable proxy routing.
+`release.json` holds the LarpCode version, asset URLs and SRI hashes for both
+architectures. It is the only place that pins the version.
 
-The following manual Tor and curl-impersonate setup is only needed for the
-minimal variant. The routed variant supplies their paths automatically.
+GitHub Actions (`.github/workflows/nix.yml`) does three things:
 
-### Tor
+1. **`check`** (on every push and pull request, and on manual runs without a
+   tag): runs `nix flake check`, including the CLI smoke test, the Home
+   Manager module checks and a NixOS VM test, then runs `larpcode --version`
+   and checks that the desktop package evaluates.
+2. **`desktop-appimage`** (manual run with a tag): checks out
+   `Tazmyan/LarpCode` at that tag, builds the Linux x64 desktop AppImage, smoke
+   tests it and uploads it to a `desktop-<tag>` release in this repository.
+   The upstream LarpCode release does not include a Linux AppImage, so the
+   flake fetches this one.
+3. **`update-release`** (after `desktop-appimage`): recomputes the hashes of
+   the CLI binaries and the AppImage, writes `release.json` and commits it to
+   the default branch.
 
-With `larpcode-routed`, no separate Tor installation is required. Tor mode is
-selected through `LARPCODE_EGRESS=tor` by the launcher. LarpCode manages its
-own Tor process; it needs network access and free local ports 9150 and 9151.
-This has not been verified with a live Tor connection.
+To build the AppImage for the current version and fill in its hash:
 
-The upstream dependency check does not search `PATH` for Tor. To make it
-available in the **minimal** variant on NixOS, add this to a system module:
+1. Open **Actions → nix → Run workflow**.
+2. Enter the upstream tag, for example `v1.1.1`.
+3. Run the workflow. When it finishes, `release.json` has the AppImage hash
+   and `nix build github:BlockedSte899/larpcode-nix#larpcode-desktop` works.
 
-```nix
-{ pkgs, ... }:
-{
-  environment.systemPackages = [ pkgs.tor ];
-  environment.sessionVariables.LARPCODE_TOR_BIN = "${pkgs.tor}/bin/tor";
-}
-```
+Until the AppImage hash is set (`"hash": null`), the desktop package fails at
+build time with a message that points to this workflow. The AppImage build
+job needs the repository variables `TOR_EXPERT_URL`, `TOR_EXPERT_SHA256`,
+`CURL_IMPERSONATE_URL` and `CURL_IMPERSONATE_SHA256` (same as in the LarpCode
+CI).
 
-Rebuild and start a new login session, then restart LarpCode and recheck
-dependencies. Tor routing is separately controlled by LarpCode's settings.
-Upstream uses local ports 9150 and 9151 for its managed Tor process, so
-conflicts with other processes may prevent it from starting.
-
-### curl-impersonate
-
-The Linux binary can be supplied explicitly with:
-
-```nix
-{ pkgs, ... }:
-{
-  environment.systemPackages = [ pkgs.curl-impersonate ];
-  environment.sessionVariables.LARPCODE_CURL_IMPERSONATE =
-    "${pkgs.curl-impersonate}/bin/curl-impersonate";
-}
-```
-
-Rebuild and start a new login session before restarting LarpCode. The upstream
-dependency indicator only checks for a bundled Windows executable and may
-still say `missing` even when this environment variable is set. The upstream
-request code does recognize the variable, but Linux network compatibility has
-not been verified. Without it, upstream falls back to native TLS.
-
-### Cloudflare WARP
-
-On NixOS, WARP requires the `services.cloudflare-warp` system service and the
-unfree `cloudflare-warp` package. Enable unfree packages according to your
-system's policy, then add the following to your NixOS configuration:
-
-```nix
-{
-  services.cloudflare-warp.enable = true;
-}
-```
-
-Alternatively, import `inputs.larpcode.nixosModules.warp` into your NixOS
-configuration; it enables the same service and does not change your unfree
-package policy. WARP is not installed by `nix run` or by the routed package
-alone. For example, you can add the module to the `modules` list in the system
-flake example above:
-
-```nix
-modules = [
-  ./configuration.nix
-  inputs.larpcode.nixosModules.warp
-];
-```
-
-If your system rejects the package because it is unfree, configure your
-existing unfree-package policy accordingly. `nixpkgs.config.allowUnfree = true;`
-in a NixOS module allows **all** unfree packages; use a narrower policy if
-that is not what you want. Rebuild your system before running the following
-commands.
-
-After rebuilding, a personal WARP installation can be registered and connected
-as described in [Cloudflare's Linux guide](https://developers.cloudflare.com/warp-client/get-started/linux/):
+To update `release.json` locally:
 
 ```sh
-warp-cli registration new
-warp-cli connect
-warp-cli status
+bash update-release.sh v1.1.1
 ```
 
-These commands register and connect your device and can change system-wide
-network routing. Zero Trust users should follow their organization's enrollment
-instructions instead. To select WARP in the routed variant, start a fresh
-LarpCode process with:
+It needs `curl`, Nix and `jq`. Optional variables: `UPSTREAM_REPO` (default
+`Tazmyan/LarpCode`), `DESKTOP_REPO` (default `BlockedSte899/larpcode-nix`),
+`DESKTOP_TAG` (default `desktop-<tag>`).
 
-```sh
-LARPCODE_EGRESS=warp larpcode
-```
+## Desktop notes
 
-Or, without a profile installation:
+- The GUI package needs a published AppImage hash in `release.json`.
+- The AppImage runs inside a FUSE-free FHS wrapper from nixpkgs. If Electron
+  reports a sandbox error on NixOS, run it with `ELECTRON_DISABLE_SANDBOX=1`
+  or pass `--no-sandbox`.
+- The desktop module installs the desktop entry and icons, so the app appears
+  in application menus as **LarpCode**.
 
-```sh
-LARPCODE_EGRESS=warp nix run github:BlockedSte899/larpcode-nix#larpcode-routed
-```
+## Status and limitations
 
-To switch back to Tor:
-
-```sh
-LARPCODE_EGRESS=tor larpcode
-```
-
-The launcher's `LARPCODE_EGRESS` default takes precedence over saved UI
-settings; set it explicitly to `warp` or `tor` when switching. Stop any
-already-running LarpCode background service first with `larpcode service stop`,
-then start LarpCode with the intended environment; otherwise the service may
-keep the previous mode. If you only use `nix run`, the equivalent stop command
-is:
-
-```sh
-nix run github:BlockedSte899/larpcode-nix#larpcode-routed -- service stop
-```
-
-Use `LARPCODE_EGRESS=warp larpcode settings` (or `tor`) to check the selected
-mode and `warp-cli status` to check WARP. Detection of `warp-cli` only indicates
-that the command is present, not that WARP is connected. This integration has
-not been tested with this flake.
-
-The `no proxy` status means no supported proxy environment variable is set;
-it is not an installation failure.
+- The CLI package was built and smoke tested on `x86_64-linux`: `larpcode
+  --version`, `--help`, the bundled `tor` and `curl-impersonate` start with
+  the patched NixOS glibc. `aarch64-linux` was not tested.
+- The desktop package was not built or run yet, because no AppImage has been
+  published.
+- The GitHub Actions workflow was not run yet.
+- This flake is unofficial and is not affiliated with the LarpCode authors.
+  LarpCode is distributed under the MIT license.
