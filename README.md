@@ -11,7 +11,7 @@ The flake provides:
   package. WARP helpers (`wireproxy`, `wgcf`) still install into the user data
   directory on first use.
 - `larpcode-desktop` — the Electron GUI (`larpcode-desktop` on `PATH`). It
-  wraps the `larpcode-desktop-linux-x64.AppImage` release asset and installs
+  wraps the `larpcode-desktop-linux-x86_64.AppImage` release asset and installs
   the desktop entry and icons.
 - `homeManagerModules.default` — installs either or both with Home Manager.
 
@@ -193,7 +193,8 @@ It needs `curl`, Nix and `jq`. Optional variables: `UPSTREAM_REPO` (default
 
 ## Desktop notes
 
-- The GUI package needs a published AppImage hash in `release.json`.
+- The GUI package uses the AppImage published in the `desktop-<tag>` release;
+  `release.json` holds its hash.
 - The AppImage runs inside a FUSE-free FHS wrapper from nixpkgs. If Electron
   reports a sandbox error on NixOS, run it with `ELECTRON_DISABLE_SANDBOX=1`
   or pass `--no-sandbox`.
@@ -205,8 +206,10 @@ It needs `curl`, Nix and `jq`. Optional variables: `UPSTREAM_REPO` (default
 - The CLI package was built and smoke tested on `x86_64-linux`: `larpcode
   --version`, `--help`, the bundled `tor` and `curl-impersonate` start with
   the patched NixOS glibc. `aarch64-linux` was not tested.
-- The desktop package was not built or run yet, because no AppImage has been
-  published.
-- The GitHub Actions workflow was not run yet.
+- The desktop AppImage was built in GitHub Actions for `v1.1.1`. The
+  `larpcode-desktop` package builds on `x86_64-linux` and installs the desktop
+  entry and icons. The GUI itself was not launched in a graphical session.
+- GitHub Actions run 51788905015 passed: `desktop-appimage` built and smoke
+  tested the AppImage, and `update-release` wrote its hash to `release.json`.
 - This flake is unofficial and is not affiliated with the LarpCode authors.
   LarpCode is distributed under the MIT license.
