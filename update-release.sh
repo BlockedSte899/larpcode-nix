@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild release.json for a LarpCode release.
 #
-# Usage: bash update-release.sh vX.Y.Z
+# Usage: ./update-release.sh vX.Y.Z
 #
 # Reads the release assets (CLI binaries from the upstream LarpCode release and
 # the desktop AppImage from this repository's "desktop-vX.Y.Z" release),
@@ -39,7 +39,7 @@ prefetch() {
 
 cli_x64="$(prefetch "${base}/larpcode-linux-x64")"
 cli_arm64="$(prefetch "${base}/larpcode-linux-arm64")"
-desktop_x64="$(prefetch "${desktop_base}/larpcode-desktop-linux-x64.AppImage")"
+desktop_x64="$(prefetch "${desktop_base}/larpcode-desktop-linux-x86_64.AppImage")"
 
 cat > "$out" <<EOF
 {
@@ -57,7 +57,7 @@ cat > "$out" <<EOF
     },
     "desktop": {
       "x86_64-linux": {
-        "url": "${desktop_base}/larpcode-desktop-linux-x64.AppImage",
+        "url": "${desktop_base}/larpcode-desktop-linux-x86_64.AppImage",
         "hash": ${desktop_x64}
       }
     }
