@@ -14,7 +14,7 @@
     "desktop": {
       "x86_64-linux": {
         "url": "https://github.com/BlockedSte899/larpcode-nix/releases/download/desktop-v1.1.1/larpcode-desktop-linux-x86_64.AppImage",
-        "hash": null
+        "hash": "sha256-2Wgk1W19CDa2JJwgPHh1hxOV735+0i8sjQ/HVw/rh14="
       }
     }
   }
