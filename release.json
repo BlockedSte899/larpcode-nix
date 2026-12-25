@@ -1,0 +1,21 @@
+{
+  "version": "1.1.1",
+  "assets": {
+    "cli": {
+      "x86_64-linux": {
+        "url": "https://github.com/Tazmyan/LarpCode/releases/download/v1.1.1/larpcode-linux-x64",
+        "hash": "sha256-kVecm8iiT2yihJkzDPDqy5Df6Fp6McdEgg0Ofuq52cs="
+      },
+      "aarch64-linux": {
+        "url": "https://github.com/Tazmyan/LarpCode/releases/download/v1.1.1/larpcode-linux-arm64",
+        "hash": "sha256-RyP6fHjderEwe0ft26auLOUsCr9zuXxCqrFMsGcPDu8="
+      }
+    },
+    "desktop": {
+      "x86_64-linux": {
+        "url": "https://github.com/BlockedSte899/larpcode-nix/releases/download/desktop-v1.1.1/larpcode-desktop-linux-x64.AppImage",
+        "hash": null
+      }
+    }
+  }
+}
